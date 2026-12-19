@@ -1,0 +1,13 @@
+fastapi>=0.115.12
+uvicorn[standard]>=0.34.0
+# Multipart form parsing, for the uploaded 7/12 extract.
+python-multipart>=0.0.20
+# Fallback text extraction when pdftotext is unavailable or yields nothing.
+pdfplumber>=0.11.4
+numpy>=2.2.4
+rasterio>=1.4.3
+pydantic>=2.10.6
+httpx>=0.28.1
+pytest>=8.3.5
+pytest-asyncio>=0.25.3
+pymongo>=4.10.1

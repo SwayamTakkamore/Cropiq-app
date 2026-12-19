@@ -1,0 +1,154 @@
+# Topology per docs 07: backends bind to 127.0.0.1 only — the dashboard is the
+# single public surface. `condition: service_healthy` is not optional: without
+# it the dashboard starts before its APIs and the first page load 502s.
+
+# Persistence is MongoDB Atlas. MONGODB_URI comes from .env — copy
+# .env.example and paste your connection string in. To run against a local
+# MongoDB instead, see docker-compose.local-db.yml.
+
+# Containers that talk to Atlas pin public resolvers. Docker forwards DNS to
+# whatever the host uses, and on a hotspot or venue network that upstream drops
+# queries — measured at 25% failures here, which surfaces as an intermittent
+# "Temporary failure in name resolution" mid-request. mongodb+srv needs an SRV
+# lookup plus an A lookup per shard, so it is especially exposed.
+services:
+  # ── data plane ─────────────────────────────────────────────────────────────
+  satellite-pipeline:
+    build: packages/satellite-pipeline
+    ports: ["127.0.0.1:8001:8000"]
+    volumes:
+      - "satellite-data:/app/data"
+      - "./config:/config:ro"
+      # The shared transliterator, which lives at the repo root and so is
+      # outside this service's build context. Without it a Devanagari holder
+      # name cannot be matched against an account written in English.
+      - "./scripts/devanagari.py:/app/scripts/devanagari.py:ro"
+      # Copernicus SAFE products, read-only. Real imagery that needs no
+      # network — the venue's wifi is not on the path of a judge's click.
+      - "${SAFE_DIR_HOST:-./data collection/copernicus data}:/copernicus:ro"
+    dns: ["1.1.1.1", "8.8.8.8"]
+    environment:
+      STUB_MODE: "${STUB_MODE:-true}"
+      STORAGE_BACKEND: "${STORAGE_BACKEND:-mongo}"
+      MONGODB_URI: "${MONGODB_URI:?set MONGODB_URI in .env — see .env.example}"
+      MONGODB_DB: "${MONGODB_DB:-cropiq}"
+      DATA_DIR: /app/data
+      CONFIG_PATH: /config/thresholds.json
+      # Where local Copernicus products live inside the container. Set it empty
+      # to force the STAC path instead. Only consulted when STUB_MODE=false.
+      SAFE_DIR: "${SAFE_DIR:-/copernicus}"
+      # Where this season's drought sits, for fields registered after boot.
+      # Defaults to the centroid of Umred taluka, whose land record the app
+      # registers parcels against — move it to whichever village is being
+      # demonstrated. The seeded FARM-001…005 are unaffected: their scenarios
+      # are fixed, not derived from this.
+      DROUGHT_CENTRE_LON: "${DROUGHT_CENTRE_LON:-79.2017}"
+      DROUGHT_CENTRE_LAT: "${DROUGHT_CENTRE_LAT:-20.8541}"
+      DROUGHT_RADIUS_KM: "${DROUGHT_RADIUS_KM:-6.0}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 5
+      start_period: 20s
+
+  ml-engine:
+    build: packages/ml-engine
+    ports: ["127.0.0.1:8002:8000"]
+    volumes:
+      - "ml-models:/app/models"
+      - "./config:/config:ro"
+      # The trained forecaster, retrained from real imagery independently of
+      # the image build.
+      - "./data/ml/models:/app/models/forecast:ro"
+    environment:
+      MODEL_PATH: /app/models/model.json
+      FORECAST_MODEL_PATH: /app/models/forecast/forecaster.pt
+      DEFAULT_CROP: wheat
+      ENABLE_TRAIN_ENDPOINT: "false"
+      SATELLITE_API: http://satellite-pipeline:8000
+      CONFIG_PATH: /config/thresholds.json
+    depends_on:
+      satellite-pipeline: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 5
+      start_period: 25s
+
+  # ── trust plane ────────────────────────────────────────────────────────────
+  zk-contracts:
+    build: packages/zk-contracts
+    ports: ["127.0.0.1:8003:8000"]
+    volumes:
+      - "private-state:/app/.private-state"
+      - "zk-ledger:/app/.ledger"
+      - "./config:/config:ro"
+    dns: ["1.1.1.1", "8.8.8.8"]
+    environment:
+      MIDNIGHT_NETWORK: "${MIDNIGHT_NETWORK:-undeployed}"
+      # Midnight localnet runs on the host; the proof server listens on 6300.
+      PROOF_SERVER_URL: "${PROOF_SERVER_URL:-http://host.docker.internal:6300}"
+      SATELLITE_API: http://satellite-pipeline:8000
+      MONGODB_URI: "${MONGODB_URI:?set MONGODB_URI in .env — see .env.example}"
+      MONGODB_DB: "${MONGODB_DB:-cropiq}"
+      # Witness material stays sealed on this volume, deliberately: it is key
+      # material, not application data, and a leaked connection string must
+      # not be enough to forge a claim.
+      PRIVATE_STATE_DIR: /app/.private-state
+      # Only read by scripts/migrate-ledger.ts now; the ledger itself is in
+      # MongoDB.
+      LEDGER_DIR: /app/.ledger
+      CONFIG_PATH: /config/thresholds.json
+      INSURED_THRESHOLD_BPS: "3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      satellite-pipeline: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      retries: 5
+      start_period: 20s
+
+  # ── presentation — the only public surface ─────────────────────────────────
+  dashboard:
+    build: packages/dashboard
+    ports: ["3000:3000"]
+    volumes:
+      - "dashboard-data:/app/data"
+    dns: ["1.1.1.1", "8.8.8.8"]
+    environment:
+      SATELLITE_API: http://satellite-pipeline:8000
+      ML_API: http://ml-engine:8000
+      ZK_API: http://zk-contracts:8000
+      MONGODB_URI: "${MONGODB_URI:?set MONGODB_URI in .env — see .env.example}"
+      MONGODB_DB: "${MONGODB_DB:-cropiq}"
+      # The volume is kept only so the pre-database accounts.json remains
+      # recoverable; nothing reads it. See scripts/import-accounts.mjs.
+      # Set SESSION_SECRET in production so sessions survive a restart.
+      SESSION_SECRET: "${SESSION_SECRET:-cropiq-dev-session-secret-change-me-please-32}"
+      RESEND_API_KEY: "${RESEND_API_KEY:-}"
+      EMAIL_FROM: "${EMAIL_FROM:-CropIQ <onboarding@resend.dev>}"
+      # Logs reset codes so the flow is demonstrable for accounts Resend will
+      # not deliver to. Never leave this on outside a demo.
+      OTP_DEV_ECHO: "${OTP_DEV_ECHO:-false}"
+    depends_on:
+      satellite-pipeline: { condition: service_healthy }
+      ml-engine: { condition: service_healthy }
+      zk-contracts: { condition: service_healthy }
+
+  # ── ledger plane (real Midnight proof server; optional profile) ───────────
+  proof-server:
+    image: midnightnetwork/proof-server:latest
+    profiles: [midnight]
+    ports: ["127.0.0.1:8004:8000"]
+    deploy:
+      resources:
+        limits: { cpus: "2.0" }
+
+volumes:
+  satellite-data: {}
+  ml-models: {}
+  private-state: {}
+  zk-ledger: {}
+  dashboard-data: {}

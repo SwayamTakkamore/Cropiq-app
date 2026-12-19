@@ -1,0 +1,140 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Surfaces — warm, paper-like, never pure white */
+    --canvas: 44 30% 97%;
+    --surface: 0 0% 100%;
+    --surface-sunken: 44 22% 94%;
+    --ink: 155 25% 11%;
+    --ink-soft: 155 10% 38%;
+    --ink-faint: 155 8% 55%;
+    --line: 150 14% 88%;
+
+    /* Brand — cultivated green */
+    --brand: 152 55% 26%;
+    --brand-strong: 152 60% 18%;
+    --brand-soft: 152 40% 94%;
+    --brand-ink: 152 45% 20%;
+
+    /* Trust plane — Midnight violet, used only for ZK/cryptography */
+    --zk: 258 62% 52%;
+    --zk-soft: 258 70% 96%;
+    --zk-ink: 258 55% 33%;
+
+    /* Risk scale */
+    --risk-low: 148 62% 38%;
+    --risk-moderate: 42 92% 45%;
+    --risk-high: 24 90% 50%;
+    --risk-critical: 358 68% 50%;
+  }
+
+  * {
+    border-color: hsl(var(--line));
+  }
+
+  body {
+    background:
+      radial-gradient(900px 500px at 88% -8%, hsl(var(--brand-soft)) 0%, transparent 60%),
+      radial-gradient(700px 420px at 4% 4%, hsl(var(--zk-soft)) 0%, transparent 55%),
+      hsl(var(--canvas));
+    color: hsl(var(--ink));
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.021em;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border bg-white;
+    box-shadow:
+      0 1px 2px hsl(var(--ink) / 0.04),
+      0 8px 24px -12px hsl(var(--ink) / 0.10);
+  }
+
+  .card-flat {
+    @apply rounded-2xl border bg-white;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5
+           text-sm font-semibold transition-all duration-150
+           disabled:opacity-45 disabled:cursor-not-allowed;
+  }
+
+  .btn-primary {
+    @apply btn text-white;
+    background: linear-gradient(180deg, hsl(var(--brand)) 0%, hsl(var(--brand-strong)) 100%);
+    box-shadow: 0 1px 2px hsl(var(--brand-strong) / 0.4), 0 8px 20px -10px hsl(var(--brand) / 0.6);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .btn-zk {
+    @apply btn text-white;
+    background: linear-gradient(180deg, hsl(var(--zk)) 0%, hsl(var(--zk-ink)) 100%);
+    box-shadow: 0 1px 2px hsl(var(--zk-ink) / 0.4), 0 8px 20px -10px hsl(var(--zk) / 0.6);
+  }
+  .btn-zk:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .btn-ghost {
+    @apply btn border bg-white text-[hsl(var(--ink-soft))] hover:bg-[hsl(var(--surface-sunken))];
+  }
+
+  .field {
+    @apply w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm
+           placeholder:text-[hsl(var(--ink-faint))]
+           focus:outline-none focus:ring-2 focus:ring-[hsl(var(--brand))] focus:border-transparent;
+  }
+
+  .label {
+    @apply block text-[13px] font-medium text-[hsl(var(--ink-soft))] mb-1.5;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1
+           text-[11px] font-bold uppercase tracking-wider;
+  }
+
+  .stat-value {
+    @apply text-4xl font-bold tabular-nums tracking-tight;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.14em] text-[hsl(var(--ink-faint))];
+  }
+}
+
+@layer utilities {
+  .animate-in-up {
+    animation: in-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  @keyframes in-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      hsl(var(--surface-sunken)) 25%,
+      hsl(var(--line)) 37%,
+      hsl(var(--surface-sunken)) 63%
+    );
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 100% 50%; }
+    100% { background-position: 0 50%; }
+  }
+}

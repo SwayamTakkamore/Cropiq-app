@@ -1,0 +1,15 @@
+{
+  "network": "undeployed",
+  "contractAddress": "b49ecb7e9010c79461054f24d2110e82716e1d721939f996fbadb4fc538647b4",
+  "txId": "00f1ae248955821d28118c9f3565426698b0c5ca9d6e968d60f3ae9aa759cb59d2",
+  "insuredThresholdBps": 3000,
+  "signingKey": "37336230613063336136613031343534373437623963396436306661623864396365326635623063613462393635323137386334386464613562316562336530",
+  "deployedAt": "2026-08-16T03:43:31.714Z",
+  "node": "ws://localhost:9944",
+  "indexer": "http://localhost:8088/api/v4/graphql",
+  "circuits": [
+    "registerFarm",
+    "submitClaim",
+    "acknowledgeClaim"
+  ]
+}

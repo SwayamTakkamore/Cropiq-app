@@ -1,0 +1,23 @@
+{
+  "ndvi_thresholds": {
+    "wheat": 0.3,
+    "rice": 0.35,
+    "sugarcane": 0.4,
+    "maize": 0.35,
+    "cotton": 0.3,
+    "soybean": 0.35
+  },
+  "max_cloud_cover_pct": 20,
+  "composite_window_days": 10,
+  "anomaly_z_threshold": 2.0,
+  "duplicate_claim_window_days": 10,
+  "alert_yield_impact_high": 30,
+  "alert_yield_impact_critical": 50,
+  "proof_size_bytes": 128,
+  "min_pixel_count": 100,
+  "min_field_area_ha": 0.1,
+  "claim_min_observations": 2,
+  "max_claims_per_hour": 5,
+  "satellite_revisit_days": 5,
+  "stale_after_days": 10
+}

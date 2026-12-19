@@ -1,0 +1,86 @@
+{
+  "trained_at": "2026-08-15T22:57:42.609546+00:00",
+  "source": "../../data/ml/timeseries.csv",
+  "observations": 19789,
+  "windows": 49980,
+  "parcels": 668,
+  "train_windows": 19821,
+  "test_windows": 11512,
+  "holdout_days": 75,
+  "parameters": 11187,
+  "targets": [
+    "ndvi",
+    "evi",
+    "ndmi"
+  ],
+  "metrics": {
+    "shipped": {
+      "mae": [
+        0.03236,
+        0.02892,
+        0.02636
+      ],
+      "rmse": [
+        0.04786,
+        0.04025,
+        0.03505
+      ],
+      "mae_all": 0.02921,
+      "rmse_all": 0.04139
+    },
+    "model_only": {
+      "mae": [
+        0.03236,
+        0.02892,
+        0.02636
+      ],
+      "rmse": [
+        0.04786,
+        0.04025,
+        0.03505
+      ],
+      "mae_all": 0.02921,
+      "rmse_all": 0.04139
+    },
+    "persistence": {
+      "mae": [
+        0.04569,
+        0.02761,
+        0.02356
+      ],
+      "rmse": [
+        0.06522,
+        0.04079,
+        0.03309
+      ],
+      "mae_all": 0.03229,
+      "rmse_all": 0.04835
+    },
+    "linear_trend": {
+      "mae": [
+        0.04898,
+        0.03327,
+        0.03452
+      ],
+      "rmse": [
+        0.07286,
+        0.05263,
+        0.05051
+      ],
+      "mae_all": 0.03892,
+      "rmse_all": 0.05953
+    }
+  },
+  "serve_model": {
+    "ndvi": true,
+    "evi": true,
+    "ndmi": true
+  },
+  "skill_vs_persistence": 0.144,
+  "skill_per_index": {
+    "ndvi": 0.2662,
+    "evi": 0.0132,
+    "ndmi": -0.0592
+  },
+  "best_epoch": 21
+}

@@ -1,0 +1,116 @@
+pragma language_version >= 0.17;
+
+import CompactStandardLibrary;
+
+// CropIQ — privacy-preserving crop insurance.
+//
+// What the chain learns:   a farm id, a deed commitment, an owner public key,
+//                          a claim hash, and "payout eligible: yes".
+// What the chain never learns: the deed document, the farmer's identity, the
+//                          measured vegetation indices, or how bad the loss was.
+//
+// The loss figure derived from NDVI/EVI/NDMI enters as a witness and is only
+// ever compared against the public insured threshold. The comparison result
+// reaches the ledger; the value itself never does.
+
+// ── Public ledger state ────────────────────────────────────────────────────
+export ledger farmDeedCommitments: Map<Bytes<32>, Bytes<32>>;
+export ledger farmOwnerKeys: Map<Bytes<32>, Bytes<32>>;
+export ledger claimEligible: Map<Bytes<32>, Boolean>;
+export ledger claimNullifiers: Set<Bytes<32>>;
+export ledger acknowledgedClaims: Set<Bytes<32>>;
+export ledger totalFarms: Counter;
+export ledger totalClaims: Counter;
+export ledger insuredThresholdBps: Uint<16>;
+
+// ── Private inputs (never leave the farmer's device) ───────────────────────
+witness farmerSecretKey(): Bytes<32>;
+witness landDeedHash(): Bytes<32>;
+witness measuredLossBps(): Uint<16>;
+
+constructor(thresholdBps: Uint<16>) {
+  insuredThresholdBps = disclose(thresholdBps);
+}
+
+// Domain-separated identity. The same secret key yields a different public
+// key per purpose, so an owner key can never be replayed as a nullifier.
+pure circuit ownerPublicKey(sk: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "cropiq:owner:v1"), sk]);
+}
+
+pure circuit deedCommitment(deed: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<2, Bytes<32>>>([pad(32, "cropiq:deed:v1"), deed]);
+}
+
+// One claim per farm per season, enforced without revealing who claimed.
+pure circuit claimNullifier(sk: Bytes<32>, farmId: Bytes<32>, seasonId: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<4, Bytes<32>>>(
+    [pad(32, "cropiq:nullifier:v1"), sk, farmId, seasonId]
+  );
+}
+
+pure circuit claimIdentifier(farmId: Bytes<32>, seasonId: Bytes<32>): Bytes<32> {
+  return persistentHash<Vector<3, Bytes<32>>>(
+    [pad(32, "cropiq:claim:v1"), farmId, seasonId]
+  );
+}
+
+// ── registerFarm ───────────────────────────────────────────────────────────
+// Binds a farm to a deed commitment and an owner key. The deed document
+// itself is hashed on the farmer's device; only the commitment is published.
+export circuit registerFarm(farmId: Bytes<32>): [] {
+  const publicFarmId = disclose(farmId);
+  assert(!farmDeedCommitments.member(publicFarmId), "farm already registered");
+
+  const commitment = deedCommitment(landDeedHash());
+  const owner = ownerPublicKey(farmerSecretKey());
+
+  farmDeedCommitments.insert(publicFarmId, disclose(commitment));
+  farmOwnerKeys.insert(publicFarmId, disclose(owner));
+  totalFarms.increment(1);
+}
+
+// ── submitClaim ────────────────────────────────────────────────────────────
+// Proves, without revealing anything else:
+//   1. the caller holds the secret key registered as this farm's owner,
+//   2. the caller still holds the deed committed at registration,
+//   3. the crop loss derived from satellite indices meets the insured
+//      threshold, and
+//   4. no claim has already been filed for this farm this season.
+export circuit submitClaim(farmId: Bytes<32>, seasonId: Bytes<32>): [] {
+  const publicFarmId = disclose(farmId);
+  assert(farmDeedCommitments.member(publicFarmId), "farm is not registered");
+
+  const sk = farmerSecretKey();
+
+  // 1. ownership
+  assert(farmOwnerKeys.lookup(publicFarmId) == disclose(ownerPublicKey(sk)),
+         "caller is not the registered farm owner");
+
+  // 2. same deed as at registration
+  assert(farmDeedCommitments.lookup(publicFarmId) == disclose(deedCommitment(landDeedHash())),
+         "deed does not match the registered commitment");
+
+  // 3. the private comparison — the loss value never reaches the chain
+  assert(measuredLossBps() >= insuredThresholdBps,
+         "crop loss is below the insured threshold");
+
+  // 4. replay protection
+  const nullifier = claimNullifier(sk, farmId, seasonId);
+  assert(!claimNullifiers.member(disclose(nullifier)),
+         "a claim has already been filed for this farm this season");
+  claimNullifiers.insert(disclose(nullifier));
+
+  claimEligible.insert(disclose(claimIdentifier(farmId, seasonId)), true);
+  totalClaims.increment(1);
+}
+
+// ── acknowledgeClaim ───────────────────────────────────────────────────────
+// Insurer-side receipt. Anyone can read eligibility from the ledger; this
+// records that the insurer has seen and accepted a specific claim.
+export circuit acknowledgeClaim(claimHash: Bytes<32>): [] {
+  const publicClaimHash = disclose(claimHash);
+  assert(claimEligible.member(publicClaimHash), "unknown claim");
+  assert(!acknowledgedClaims.member(publicClaimHash), "claim already acknowledged");
+  acknowledgedClaims.insert(publicClaimHash);
+}

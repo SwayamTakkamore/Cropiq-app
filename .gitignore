@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+.next/
+dist/
+build/
+.private-state/
+backups/
+.env
+*.tsbuildinfo
+
+docs
+
+# Raw land-records source: ~2.9 GB of cached rasters, a 519 MB GeoPackage and
+# its own virtualenv. It is an input, not part of the app — the app reads the
+# parcels from MongoDB after `make cadastral-import`. Keep it, do not commit it.
+data collection/
+
+
+# Derived training data: ~20k rows pulled from the Sentinel-2 archive, rebuilt
+# by `make timeseries` in about 25 minutes. The trained weights beside it are
+# committed — they are what the service actually loads.
+data/ml/timeseries.csv
+
+# Editor scratch
+.opencode/

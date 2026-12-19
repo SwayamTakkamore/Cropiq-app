@@ -1,0 +1,38 @@
+[
+  {
+    "id": "27ce75ca-1f37-421f-a445-679f468ea79d",
+    "email": "farmer@cropiq.in",
+    "name": "Ramesh Patil",
+    "role": "farmer",
+    "passwordHash": "77764d75e68775ae49b07efd12171dec8044bea55b818aa43883b002a37d46ed24d5414ec4c95c7b0cbf5e9d04f1629e068828a684bb414666bfe5555abad96f",
+    "salt": "a7b0de6153fb556309c7a60b6815725f",
+    "createdAt": "2026-07-25T15:22:16.513Z",
+    "onboarded": true,
+    "fieldIds": [
+      "FARM-001",
+      "FARM-002"
+    ],
+    "walletAddress": "mn_shield-addr_ramesh_patil_001",
+    "deedCommitment": "0405768df302460676f65152f6fa151e30aefd4e4ba7eff9c867b5f051da7bbc",
+    "documents": [
+      {
+        "kind": "land_deed",
+        "filename": "land-deed-north-plot.pdf",
+        "sha256": "0405768df302460676f65152f6fa151e30aefd4e4ba7eff9c867b5f051da7bbc",
+        "uploadedAt": "2026-07-25T15:22:16.513Z"
+      }
+    ]
+  },
+  {
+    "id": "c0afa9d9-3340-4366-b9f1-b34c36b64ffe",
+    "email": "verify@bharatagri-insure.in",
+    "name": "Anjali Desai",
+    "role": "insurer",
+    "organisation": "Bharat Agri Insure",
+    "passwordHash": "3e69731e8bf5765dd788379fbc5fff69ff5fbdca3f678f1d8a244297ae7995409c1440ebddd07109e00cb57d296e60dfe080814316e0f0c3f2770d3a7f3607a4",
+    "salt": "597e4cbef608b7b16165435396486d7e",
+    "createdAt": "2026-07-25T15:22:16.542Z",
+    "onboarded": true,
+    "fieldIds": []
+  }
+]
